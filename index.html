@@ -672,8 +672,11 @@ function tick(){
 }
 function renderAll(){ renderMe(); renderTimes(); buildPlan(); buildToday(); buildSims(); applyState(); }
 if(!ME) $('#chooser').classList.add('on');
-renderAll(); tick(); setInterval(tick,60000); load(); setInterval(load,20000);
+renderAll(); tick(); setInterval(tick,60000); load();
+// טעינה כל 5 דקות ורק כשהלשונית גלויה (כל טעינה היא קריאה מהאחסון, ויש מכסה חודשית)
+setInterval(()=>{ if(document.visibilityState==='visible') load(); },300000);
 window.addEventListener('focus',load);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') load(); });
 </script>
 </body>
 </html>
