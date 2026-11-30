@@ -63,7 +63,8 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const ops = Array.isArray(body.ops) ? body.ops.slice(0, 50) : [];
-      for (let attempt = 0; attempt < 4; attempt++) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        if (attempt) await new Promise(r => setTimeout(r, 300 * attempt)); // שמירה של השותף באותו רגע — מחכים קצת וקוראים שוב
         const { s, sha } = await readState();
         const what = ops.map(op => apply(s, op)).filter(Boolean);
         s.updated = Date.now();
