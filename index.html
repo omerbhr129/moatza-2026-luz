@@ -54,7 +54,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Assistant",syst
 .bar{height:7px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;width:0;transition:width .35s;border-radius:6px}
 #b-omer{background:#9ec0ff} #b-shaham{background:#7ff0c8}
-.sync{font-size:.78rem;opacity:.8;margin-top:10px}
+.sync{font-size:.78rem;margin-top:10px}
+.sync #sync{opacity:.8}
+.sbtn{font:inherit;font-size:.78rem;font-weight:700;margin-inline-start:6px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 nav.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;background:var(--bg)}
 nav.tabs button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
 nav.tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -168,7 +170,7 @@ td input.sc{width:56px;font:inherit;border:1px solid var(--line);border-radius:8
       <div class="person" id="pp-omer"><div class="row"><b>הרוש</b><span id="p-omer">0/0</span></div><div class="bar"><i id="b-omer"></i></div></div>
       <div class="person" id="pp-shaham"><div class="row"><b>שחם</b><span id="p-shaham">0/0</span></div><div class="bar"><i id="b-shaham"></i></div></div>
     </div>
-    <div class="sync" id="sync">טוען…</div>
+    <div class="sync"><span id="sync">טוען…</span> <button type="button" class="sbtn" id="refresh">רענן</button> <button type="button" class="sbtn" id="backup">הורד גיבוי</button></div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -624,17 +626,44 @@ function applyState(){
   document.querySelectorAll('span.ro').forEach(s=>{ const r=total(s.dataset.sim,s.dataset.who); s.textContent=r?`${r.a} / ${r.b} = ${r.t}`:'—'; });
 }
 function setSync(t){ $('#sync').textContent=t+(S.updated?` · עודכן ${new Date(S.updated).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'})}`:''); }
+// גיבוי בכל מכשיר: המצב האחרון שנטען נשמר בדפדפן, וכל סימון שלא הגיע לשרת ממתין כאן ויישלח בלחיצה הבאה על "רענן".
+const CACHE='luz-cache', PEND='luz-pending';
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch{ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} }
+function applyOp(s,op){
+  if(op.kind==='check'){ (s.checks[op.id]=s.checks[op.id]||{})[op.who]=!!op.value; }
+  else if(op.kind==='note'){ s.notes[op.date]=op.text; }
+  else if(op.kind==='score'){ const sc=s.scores[op.sim]=s.scores[op.sim]||{}; (sc[op.who]=sc[op.who]||{})[op.part]=op.value; }
+}
+function withPending(st){ (lsGet(PEND)||[]).forEach(op=>applyOp(st,op)); return st; }
+async function post(ops){
+  const r=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops})});
+  if(!r.ok) throw new Error('post'); return r.json();
+}
+async function flush(){
+  let p=lsGet(PEND)||[];
+  while(p.length){ S=await post(p.slice(0,50)); p=p.slice(50); lsSet(PEND,p); }
+}
 async function load(){
-  try{ const r=await fetch('/api/state',{cache:'no-store'}); if(r.ok){ S=await r.json(); syncPart(); applyState(); setSync('מסונכרן'); } else setSync('שגיאה בטעינה'); }
-  catch{ setSync('אין חיבור'); }
+  setSync('טוען…');
+  try{
+    await flush();
+    const r=await fetch('/api/state',{cache:'no-store'}); if(!r.ok) throw new Error('get');
+    S=await r.json(); lsSet(CACHE,S); syncPart(); applyState(); setSync('מסונכרן');
+  }catch{ const n=(lsGet(PEND)||[]).length; setSync('השרת לא זמין'+(lsGet(CACHE)?' · מוצג המצב השמור במכשיר':'')+(n?` · ${n} שינויים ממתינים`:'')); }
 }
 let queue=[], timer=null;
 function send(op){
   queue.push(op); clearTimeout(timer);
-  timer=setTimeout(async()=>{ const ops=queue.splice(0); setSync('שומר…');
-    try{ const r=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops})});
-      if(r.ok){ S=await r.json(); applyState(); setSync('נשמר'); } else setSync('שגיאה בשמירה'); }
-    catch{ setSync('אין חיבור, לא נשמר'); } }, 500);
+  timer=setTimeout(async()=>{ const ops=(lsGet(PEND)||[]).concat(queue.splice(0)); setSync('שומר…');
+    try{ let p=ops; while(p.length){ S=await post(p.slice(0,50)); p=p.slice(50); } lsSet(PEND,[]); lsSet(CACHE,S); applyState(); setSync('נשמר'); }
+    catch{ lsSet(PEND,ops); lsSet(CACHE,S); setSync(`לא נשמר בשרת · נשמר במכשיר (${ops.length} ממתינים), יישלח כשתלחץ "רענן"`); } }, 500);
+}
+function backup(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+  a.download=`luz-backup-${todayIL()}.json`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 document.addEventListener('change',e=>{
   const t=e.target; if(!ME) return;
@@ -672,11 +701,12 @@ function tick(){
 }
 function renderAll(){ renderMe(); renderTimes(); buildPlan(); buildToday(); buildSims(); applyState(); }
 if(!ME) $('#chooser').classList.add('on');
-renderAll(); tick(); setInterval(tick,60000); load();
-// טעינה כל 5 דקות ורק כשהלשונית גלויה (כל טעינה היא קריאה מהאחסון, ויש מכסה חודשית)
-setInterval(()=>{ if(document.visibilityState==='visible') load(); },300000);
-window.addEventListener('focus',load);
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') load(); });
+{ const c=lsGet(CACHE); if(c && c.checks) S=withPending({checks:{},notes:{},scores:{},updated:0,...c}); }
+renderAll(); tick(); setInterval(tick,60000);
+// טעינה מהשרת רק בפתיחת הדף ובלחיצה על "רענן": כל טעינה נספרת במכסה החודשית של האחסון.
+load();
+$('#refresh').addEventListener('click',load);
+$('#backup').addEventListener('click',backup);
 </script>
 </body>
 </html>
