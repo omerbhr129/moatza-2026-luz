@@ -94,6 +94,9 @@ details.past{margin:4px 0 10px} details.past summary{cursor:pointer;color:var(--
 .mybtn.shaham input:checked+span{background:var(--shaham);border-color:var(--shaham);color:#fff}
 .other{font-size:.78rem;font-weight:700;border-radius:999px;padding:3px 9px;color:var(--soft);background:var(--light-soft);white-space:nowrap}
 .other.done.omer{background:var(--omer-soft);color:var(--omer)} .other.done.shaham{background:var(--shaham-soft);color:var(--shaham)}
+.alt{margin-top:8px;border:1px dashed var(--line);border-radius:10px;padding:6px 12px;font-size:.9rem}
+.alt summary{cursor:pointer;font-weight:700;color:var(--soft)}
+.alt .ar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0}
 .notes{margin-top:6px}
 textarea.note.priv{border-style:dashed;margin-top:6px;background:var(--light-soft)}
 .privbox{margin-top:6px}
@@ -490,7 +493,10 @@ const DAYS = [
    M('1214e','מבחן קורס · תשלום מבוסס מניות',50,'מועד ב׳ 2024 ש5 · בזמן לפי הניקוד'),
    M('1214f','מבחן קורס · מכשירים בלבד: הצמדה לדולר, עלות מופחתת, עלויות עסקה',20,'מועד א׳ 2026 ש2 · רק חלק המכשירים · הועבר מ־12.12 (1212e) לבקשת הרוש'),
    Q('1214d','הטבות עובד ותשלום מבוסס מניות: ברקת','סתיו 2019 ש5 · מודפס בחוברת של היום · הוחזרה לבקשת הרוש: הרבה ניואנסים קצרים ב־IFRS 2 וב־IAS 19',18),
-   Q('1214g','פעם שנייה · ביאור מס תיאורטי: כלולה ובת','סתיו 2023 (חדשה) ש3 · רמה א׳ · אם נשאר כוח; אחרת ל־16.12',10)]},
+   Q('1214g','פעם שנייה · ביאור מס תיאורטי: כלולה ובת','סתיו 2023 (חדשה) ש3 · רמה א׳ · אם נשאר כוח; אחרת ל־16.12',10)],
+  own:{shaham:{title:'לוז אישי של שחם', tasks:[
+   {id:'1214h', t:'סתיו 2023 (מתכונת חדשה), פעם שנייה: חלק א׳', pp:50, q:'ש1–4 · תשלום מבוסס מניות · עלייה לשליטה · מסים על הכנסה · ירידת ערך'},
+   {id:'1214i', t:'סתיו 2023 (מתכונת חדשה), פעם שנייה: חלק ב׳', pp:50, q:'ש5–8 · צירופי עסקים · הכרה בהכנסה וחכירות · איבוד שליטה · הבדלי תקינה'}]}}},
  {d:'2026-12-15', type:'study', tasks:[
    {id:'1215e', t:'מועד ב׳ של הקורס 2026: חלק ב׳, בזמן', pp:50, q:'תזרים מהדוח על השינויים בהון · מאוחד מול שווי מאזני · ביאור מס תיאורטי'},
    M('1215f','תחקיר מועד ב׳',60),
@@ -534,8 +540,10 @@ function fmt(d){ const [y,m,dd]=d.split('-'); const w=new Date(Date.UTC(+y,+m-1,
 function weekNo(d){ const [y,m,dd]=d.split('-'); return Math.floor((Date.UTC(+y,+m-1,+dd)-Date.UTC(2026,10,22))/(7*864e5))+1; }
 const tmin = t => t.part ? PART : t.pp ? Math.round(t.pp*pace()/5)*5 : t.pts ? Math.round(t.pts*loadRate()/5)*5 : (+t.m||0);
 const hm = m => `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
-const dayLoad = day => day.tasks.reduce((a,t)=>a+tmin(t),0);
-const dayPts = day => day.tasks.reduce((a,t)=>a+(t.pts||0),0);
+// יום אישי: own:{<מפתח>:{title, tasks}} מחליף את היום רק לאותו אדם. השותף ממשיך לפי tasks הרגיל, ורואה מה השתנה.
+const dayFor = (day,who) => { const o=who && day.own && day.own[who]; return o ? {...day, title:o.title||day.title, tasks:o.tasks} : day; };
+const dayLoad = day => dayFor(day,ME).tasks.reduce((a,t)=>a+tmin(t),0);
+const dayPts = day => dayFor(day,ME).tasks.reduce((a,t)=>a+(t.pts||0),0);
 
 // ---- מי אני ----
 function detectMe(){
@@ -583,13 +591,17 @@ function taskHTML(task){
   return `<div class="t">${task.t}${taskQ(task)?`<span class="q">${taskQ(task)}</span>`:''}${meta?`<span class="meta">${meta}</span>`:''}</div>
     <div class="status">${mine}${others}</div>`;
 }
-function dayEl(day, opts={}){
-  const today=todayIL();
+function dayEl(shared, opts={}){
+  const day=dayFor(shared,ME), today=todayIL();
   const el=document.createElement('div'); el.className=`day t-${day.type}`+(day.d===today?' today':'')+(opts.big?' big':''); el.dataset.date=day.d;
   const [cls,lab]=TYPE[day.type]; const load=dayLoad(day), pts=dayPts(day);
   const loadChip = load ? `<span class="chip c-load${load>420?' heavy':''}">≈ ${hm(load)} ש׳${pts?` · ${pts} נק׳`:''}</span>` : '';
   el.innerHTML=`<div class="dh"><span class="date">${fmt(day.d)}</span><span class="chip ${cls}">${lab}</span>${day.d===today?'<span class="chip c-today">היום</span>':''}${loadChip}${day.title?`<span class="dtitle">${day.title}</span>`:''}</div>`;
   day.tasks.forEach(task=>{ const row=document.createElement('div'); row.className='task'; row.dataset.id=task.id; row.innerHTML=taskHTML(task); el.appendChild(row); });
+  if(shared.own) (ME?[OTHER()]:['omer','shaham']).filter(k=>shared.own[k]||shared.own[ME]).forEach(k=>{
+    const alt=document.createElement('details'); alt.className='alt'; alt.open=!!shared.own[k];
+    alt.innerHTML=`<summary>${shared.own[k]?`${PEOPLE[k].name} עם לוז אישי ביום הזה`:`${PEOPLE[k].name} לפי הלוז המשותף`}</summary>`+dayFor(shared,k).tasks.map(t=>`<div class="ar"><span>${t.t}</span><span class="other ${k}" data-id="${t.id}" data-who="${k}"></span></div>`).join('');
+    el.appendChild(alt); });
   const notes=document.createElement('div'); notes.className='notes';
   if(ME) notes.innerHTML=`<textarea class="note" data-date="${day.d}" placeholder="ההערות שלי: ציון, זמן, מה למדתי…"></textarea><div class="privbox"><div class="privview" role="button" tabindex="0" data-date="${day.d}"></div><textarea class="note priv" data-kind="priv" data-date="${day.d}" hidden placeholder="🔒 פרטי, רק אצלך: ציון מוערך ודגשים לשיפור"></textarea></div>`;
   (ME?[OTHER()]:['omer','shaham']).forEach(k=>{ notes.innerHTML+=`<div class="pnote ${k}" data-date="${day.d}" data-who="${k}" hidden></div>`; });
@@ -619,7 +631,7 @@ function buildToday(){
   const v=$('#dayView'); v.innerHTML=''; v.appendChild(dayEl(day,{big:true}));
   const ns=SIMS.find(s=>s.date>=todayIL());
   $('#nextSim').innerHTML = ns ? `<div class="banner">הסימולציה הבאה: ${fmt(ns.date)} · ${ns.name}${ns.date===todayIL()?' · היום! 11:00':` · בעוד ${Math.round((Date.parse(ns.date)-Date.parse(todayIL()))/864e5)} ימים`}</div>` : '';
-  const nx=DAYS[i+1];
+  const nx=DAYS[i+1] && dayFor(DAYS[i+1],ME);
   $('#tomorrow').innerHTML = nx ? `<div class="next"><h4>מחר · ${fmt(nx.d)}${nx.title?` · ${nx.title}`:''}</h4><ul>${nx.tasks.map(t=>`<li>${t.t}${taskQ(t)?` <span class="muted">· ${taskQ(t)}</span>`:''}</li>`).join('')}</ul></div>` : '';
   applyState();
 }
@@ -643,15 +655,15 @@ const nkey=(d,w)=>`${d}|${w}`;
 const pkey=d=>`p|${d}|${ME}`;   // הערה פרטית: לא מוצגת לשותף בדף (אבל נשמרת בשרת כמו כל השאר)
 const taKey=ta=>ta.dataset.kind==='priv' ? pkey(ta.dataset.date) : nkey(ta.dataset.date,ME);
 function applyState(){
-  const counted=new Set(); let tot=0, done={omer:0,shaham:0};
-  DAYS.forEach(d=>d.tasks.forEach(t=>{ tot++; const c=S.checks[t.id]||{}; if(c.omer) done.omer++; if(c.shaham) done.shaham++; }));
-  for(const w of ['omer','shaham']){ $('#p-'+w).textContent=`${done[w]}/${tot}`; $('#b-'+w).style.width=(tot?done[w]/tot*100:0)+'%'; }
+  const ids={omer:new Set(),shaham:new Set()}, done={omer:0,shaham:0};
+  for(const w of ['omer','shaham']) DAYS.forEach(d=>dayFor(d,w).tasks.forEach(t=>{ ids[w].add(t.id); if((S.checks[t.id]||{})[w]) done[w]++; }));
+  for(const w of ['omer','shaham']){ const tot=ids[w].size; $('#p-'+w).textContent=`${done[w]}/${tot}`; $('#b-'+w).style.width=(tot?done[w]/tot*100:0)+'%'; }
   document.querySelectorAll('.task').forEach(row=>{
     const c=S.checks[row.dataset.id]||{};
     const cb=row.querySelector('input[type=checkbox]'); if(cb) cb.checked=!!c[ME];
     row.classList.toggle('mine-done', !!(ME && c[ME]));
-    row.querySelectorAll('.other').forEach(o=>{ const k=o.dataset.who; const ok=!!c[k]; o.classList.toggle('done',ok); o.textContent=`${PEOPLE[k].name}: ${ok?'✓ בוצע':'עוד לא'}`; });
   });
+  document.querySelectorAll('.other').forEach(o=>{ const k=o.dataset.who, id=o.dataset.id, ok=!!(S.checks[id]||{})[k]; o.classList.toggle('done',ok); o.textContent=`${PEOPLE[k].name}: ${ok?'✓ בוצע':'עוד לא'}`; o.hidden=!ok && !ids[k].has(id); });
   document.querySelectorAll('textarea.note').forEach(ta=>{ if(document.activeElement!==ta) ta.value=S.notes[taKey(ta)]||''; });
   document.querySelectorAll('.privview').forEach(v=>{ const s=S.notes[pkey(v.dataset.date)]||'';
     v.innerHTML = s ? `<div class="ph">🔒 פרטי, רק אצלך <span>${v.classList.contains('open')?'לחיצה לסגירה':'לחיצה לקריאה'}</span></div><div class="pt">${esc(s)}</div><button type="button" class="pe">עריכה</button>`
