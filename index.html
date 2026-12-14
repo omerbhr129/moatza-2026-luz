@@ -497,7 +497,7 @@ const DAYS = [
    {id:'1214i', t:'סתיו 2023 (מתכונת חדשה), פעם שנייה: חלק ב׳', pp:50, q:'ש5–8 · צירופי עסקים · הכרה בהכנסה וחכירות · איבוד שליטה · הבדלי תקינה'}],
   own:{shaham:{title:'לוז אישי של שחם', tasks:[
    {id:'1214h', t:'סתיו 2023 (מתכונת חדשה), פעם שנייה: חלק א׳', pp:50, q:'ש1–4 · תשלום מבוסס מניות · עלייה לשליטה · מסים על הכנסה · ירידת ערך'},
-   {id:'1214i', t:'סתיו 2023 (מתכונת חדשה), פעם שנייה: חלק ב׳', pp:50, q:'ש5–8 · צירופי עסקים · הכרה בהכנסה וחכירות · איבוד שליטה · הבדלי תקינה'}]}}},
+   {id:'1214i', t:'סתיו 2023 (מתכונת חדשה), פעם שנייה: חלק ב׳', pp:50, q:'ש5–8 · צירופי עסקים · הכרה בהכנסה וחכירות · איבוד שליטה · הבדלי תקינה', solo:true}]}}},
  {d:'2026-12-15', type:'study', tasks:[
    {id:'1215e', t:'מועד ב׳ של הקורס 2026: חלק ב׳, בזמן', pp:50, q:'תזרים מהדוח על השינויים בהון · מאוחד מול שווי מאזני · ביאור מס תיאורטי'},
    {...M('1215f','תחקיר מועד ב׳',60), not:'omer'},
@@ -551,7 +551,7 @@ function weekNo(d){ const [y,m,dd]=d.split('-'); return Math.floor((Date.UTC(+y,
 const tmin = t => t.part ? PART : t.pp ? Math.round(t.pp*pace()/5)*5 : t.pts ? Math.round(t.pts*loadRate()/5)*5 : (+t.m||0);
 const hm = m => `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
 // יום אישי: own:{<מפתח>:{title, tasks}} מחליף את היום רק לאותו אדם. השותף ממשיך לפי tasks הרגיל, ורואה מה השתנה.
-const dayFor = (day,who) => { const o=who && day.own && day.own[who]; const d = o ? {...day, type:o.type||day.type, title:o.title||day.title, tasks:o.tasks} : day; return who ? {...d, tasks:d.tasks.filter(t=>t.not!==who)} : d; };  // not: משימה שלא מוצגת לאחד מהשניים
+const dayFor = (day,who) => { const o=who && day.own && day.own[who]; const d = o ? {...day, type:o.type||day.type, title:o.title||day.title, tasks:o.tasks} : day; return who ? {...d, tasks:d.tasks.filter(t=>t.not!==who)} : d; };  // not: משימה שלא מוצגת לאחד מהשניים · solo: בלי הסימון של השותף ליד המשימה
 const dayLoad = day => dayFor(day,ME).tasks.reduce((a,t)=>a+tmin(t),0);
 const dayPts = day => dayFor(day,ME).tasks.reduce((a,t)=>a+(t.pts||0),0);
 
@@ -597,7 +597,7 @@ function taskHTML(task){
   else if(tmin(task)) meta=hm(tmin(task));
   const other = ME ? OTHER() : null;
   const mine = ME ? `<label class="mybtn ${ME}"><input type="checkbox" data-id="${task.id}" aria-label="סיימתי: ${esc(task.t)}"><span>✓ סיימתי</span></label>` : '';
-  const others = (ME ? [other] : ['omer','shaham']).map(k=>`<span class="other ${k}" data-id="${task.id}" data-who="${k}"></span>`).join('');
+  const others = (task.solo ? [] : ME ? [other] : ['omer','shaham']).map(k=>`<span class="other ${k}" data-id="${task.id}" data-who="${k}"></span>`).join('');
   return `<div class="t">${task.t}${taskQ(task)?`<span class="q">${taskQ(task)}</span>`:''}${meta?`<span class="meta">${meta}</span>`:''}</div>
     <div class="status">${mine}${others}</div>`;
 }
