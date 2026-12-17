@@ -1,12 +1,54 @@
 {
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "rewrites": [
-    { "source": "/haroosh", "destination": "/index.html" },
-    { "source": "/harosh", "destination": "/index.html" },
-    { "source": "/arosh", "destination": "/index.html" },
-    { "source": "/shaham", "destination": "/index.html" }
+    {
+      "source": "/haroosh",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/harosh",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/arosh",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/shaham",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tirgul",
+      "destination": "/tirgul.html"
+    },
+    {
+      "source": "/tirgul/haroosh",
+      "destination": "/tirgul.html"
+    },
+    {
+      "source": "/tirgul/harosh",
+      "destination": "/tirgul.html"
+    },
+    {
+      "source": "/tirgul/arosh",
+      "destination": "/tirgul.html"
+    },
+    {
+      "source": "/tirgul/shaham",
+      "destination": "/tirgul.html"
+    }
   ],
   "headers": [
-    { "source": "/(.*)", "headers": [ { "key": "X-Robots-Tag", "value": "noindex, nofollow" } ] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
   ]
 }

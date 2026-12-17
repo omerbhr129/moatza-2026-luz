@@ -60,6 +60,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Assistant",syst
 nav.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;background:var(--bg)}
 nav.tabs button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
 nav.tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+nav.tabs a.tablink{font-weight:700;border:1px solid var(--sim);background:var(--sim-soft);color:var(--sim);border-radius:999px;padding:6px 14px;text-decoration:none}
 section.panel{display:none} section.panel.on{display:block}
 .legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 6px;color:var(--soft);font-size:.86rem}
 details.past{margin:4px 0 10px} details.past summary{cursor:pointer;color:var(--soft);font-weight:700;padding:6px 0}
@@ -183,6 +184,7 @@ td input.sc{width:56px;font:inherit;border:1px solid var(--line);border-radius:8
     <button data-p="facts">עובדות הבחינה</button>
     <button data-p="topics">מפת נושאים</button>
     <button data-p="flags">דגלונים ומרקר</button>
+    <a class="tablink" id="tirgul-link" href="/tirgul">תרגול קצר ↗</a>
   </nav>
 
   <section class="panel on" id="today">
@@ -534,6 +536,7 @@ const DAYS = [
    Q('1217h','פעם שלישית · ירידת ערך ודוחות מאוחדים: שגב ומאי','אביב 2024 ש2 (חדשה) · 6.10 ו־13.12 · לבקשתו 17.12',17)]}}},
  {d:'2026-12-18', type:'study', tasks:[
    {...M('1218a','תחקיר סימולציה 5',150), not:'omer'},
+   M('1218n','תרגול קצר באתר: 36 תרגילים של 5–10 דקות, לבחור לפי נושא',90,'לשונית "תרגול קצר" למעלה · ★ מסלול מומלץ: 14 תרגילים, כשעתיים · כל אחד בממשק שלו'),
    M('1218d','מחשב לבחינה: עדכוני Windows עכשיו, לא בערב שלפני',20,'רק אם הולכים עם המחשב האישי · אחרי העדכון להריץ שוב את הדמו (DEMOAC)'),
    {...M('1218l','סיווג מכשירים פיננסיים: תרגול מהיר — מכשיר ← סיווג ונימוק',45,'לבקשתו 17.12: קלוד נותן מכשיר, הוא מסווג (התחייבות, הון, מורכב, נגזר) ומנמק לפי סעיף'), not:'shaham'},
    {...M('1215d','שימוש עצמי ונגזרים עצמאיים · IFRS 9 סעיפים 2.4–2.7',15,'מקוצר 17.12: כוסה בסימולציה 5 ש7 (רונשי) ובתחקיר; חלק מתרגול הסיווג'), not:'shaham'},
@@ -583,6 +586,7 @@ function detectMe(){
   return null;
 }
 let ME = detectMe();
+if(ME){ const tl=document.getElementById('tirgul-link'); if(tl) tl.href='/tirgul/'+PEOPLE[ME].slug; }
 const OTHER = () => ME==='omer' ? 'shaham' : 'omer';
 function readPart(){ const v=+((S.notes||{})['cfg|part|'+ME]); return PARTS.includes(v) ? v : 180; }
 function syncPart(){ const v=readPart(); if(v!==PART){ PART=v; renderAll(); } }
@@ -595,6 +599,7 @@ function renderTimes(){
 }
 function setMe(k){
   ME=k; try{ localStorage.setItem('luz-me',k); }catch{}
+  { const tl=document.getElementById('tirgul-link'); if(tl) tl.href='/tirgul/'+PEOPLE[k].slug; }
   PART=readPart();
   history.replaceState(null,'','/'+PEOPLE[k].slug);
   $('#chooser').classList.remove('on'); renderAll();
